@@ -103,7 +103,7 @@ The server keeps one shared state: `isPlaying` and `currentTime`. Clients send e
 
 A new client gets the current state as soon as it connects. While the video is playing the server advances `currentTime` by the time since the last update, so a late joiner starts at the live position. If a browser blocks autoplay, the player tries muted playback and then shows a join button.
 
-Broadcasts are throttled, but the newest state is never dropped: if two changes arrive inside one throttle window, the last one is sent when the window ends. The server pings every client on a timer and closes connections that stop answering, so the viewer count stays accurate.
+Broadcasts are throttled, but the newest state is never dropped: if two changes arrive inside one throttle window, the last one is sent when the window ends. Keepalive runs both ways every 30 seconds. The server pings every client and drops any that does not answer within 10 seconds, so a device that vanished (battery died, network lost, phone asleep) disappears from the viewer count in under a minute. The page also sends a small `ping` and reconnects at once if no reply comes back.
 
 ### Messages
 
@@ -114,6 +114,7 @@ Client to server:
 | `play` | `{ currentTime }` | Sets `isPlaying` to `true` |
 | `pause` | `{ currentTime }` | Sets `isPlaying` to `false` |
 | `seek` | `{ currentTime }` | Moves the playback position |
+| `ping` | none | Keepalive, the server answers with `pong` |
 
 Server to client:
 
@@ -121,6 +122,7 @@ Server to client:
 |---|---|---|
 | `sync` | `{ state: { isPlaying, currentTime, lastUpdate } }` | A client connects, or another client changes the state |
 | `viewers` | `{ count }` | A client connects or disconnects |
+| `pong` | none | Reply to a client `ping` |
 
 ```json
 { "type": "sync", "state": { "isPlaying": true, "currentTime": 42.5, "lastUpdate": 1760000000000 } }
@@ -152,6 +154,7 @@ Server to client:
 | `public/js/i18n.js` | Translations, language state and RTL switch |
 | `public/js/menu.js` | Shared dropdown behaviour (click outside, Escape, arrow keys) |
 | `public/fonts/` | Bundled Persian fonts |
+| `public/favicon.ico` | Browser tab icon, made from `assets/logo.svg` |
 | `assets/` | SVG banner, logo and flow diagram used in this README |
 
 ## 🛠️ Scripts
@@ -166,3 +169,13 @@ Server to client:
 - There is one shared room, so everyone on the server watches the same video.
 - The state lives in memory and resets when the server restarts.
 - The fonts in `public/fonts/` keep their own licenses, check them before using this project commercially.
+
+---
+
+<div align="center">
+
+<img alt="RealVideoLive logo" src="assets/logo.svg" width="72">
+
+<sub>RealVideoLive · watch together, perfectly in sync</sub>
+
+</div>

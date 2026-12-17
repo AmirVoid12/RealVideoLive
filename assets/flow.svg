@@ -33,11 +33,16 @@
     <text x="814.0" y="92" text-anchor="middle" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="26" font-weight="800" fill="url(#text)">Client B, C …</text>
     <text x="814.0" y="122" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="15" fill="#8a93b8">everyone else</text>
   </g>
-  <g stroke="#a5b4fc" stroke-opacity=".8" stroke-width="2.5" stroke-dasharray="6 7" fill="none">
-    <path d="M262 96 H364" marker-end="url(#ar)"/><path d="M596 96 H698" marker-end="url(#ar)"/>
+  <g fill="none" stroke-linecap="round">
+    <g stroke="#67e8f9" stroke-opacity=".35" stroke-width="6" stroke-dasharray="6 7" filter="url(#glow)">
+      <path d="M262 96 H364"><animate attributeName="stroke-dashoffset" from="13" to="0" dur="0.9s" repeatCount="indefinite"/></path>
+      <path d="M596 96 H698"><animate attributeName="stroke-dashoffset" from="13" to="0" dur="0.9s" repeatCount="indefinite"/></path>
+    </g>
+    <g stroke="#a5b4fc" stroke-opacity=".9" stroke-width="2.5" stroke-dasharray="6 7" marker-end="url(#ar)">
+      <path d="M262 96 H364"><animate attributeName="stroke-dashoffset" from="13" to="0" dur="0.9s" repeatCount="indefinite"/></path>
+      <path d="M596 96 H698"><animate attributeName="stroke-dashoffset" from="13" to="0" dur="0.9s" repeatCount="indefinite"/></path>
+    </g>
   </g>
-  <circle r="5" fill="#67e8f9"><animateMotion dur="2.2s" repeatCount="indefinite" path="M262 96 H364"/></circle>
-  <circle r="5" fill="#67e8f9"><animateMotion dur="2.2s" begin="-1.1s" repeatCount="indefinite" path="M596 96 H698"/></circle>
   <text x="313" y="80" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" fill="#8a93b8">event</text>
   <text x="647" y="80" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="13" fill="#8a93b8">sync</text>
   <text x="480" y="184" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="15" fill="#8a93b8">state &#8250; { isPlaying, currentTime }  &#183;  late joiners start at the live position</text>
