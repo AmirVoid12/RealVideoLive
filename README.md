@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img alt="RealVideoLive: watch together, perfectly in sync" src="assets/banner-light.svg" width="100%">
-</picture>
+<img alt="RealVideoLive: watch together, perfectly in sync" src="assets/banner.svg" width="100%">
 
 <br>
 
@@ -102,10 +99,7 @@ PORT=8080 npm start
 
 The server keeps one shared state: `isPlaying` and `currentTime`. Clients send events, the server validates them, updates the state and broadcasts it to everyone else.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/flow-dark.svg">
-  <img alt="Client A sends play, pause or seek to the server, which syncs every other client" src="assets/flow-light.svg" width="100%">
-</picture>
+<img alt="Client A sends play, pause or seek to the server, which syncs every other client" src="assets/flow.svg" width="100%">
 
 A new client gets the current state as soon as it connects. While the video is playing the server advances `currentTime` by the time since the last update, so a late joiner starts at the live position. If a browser blocks autoplay, the player tries muted playback and then shows a join button.
 
@@ -158,7 +152,7 @@ Server to client:
 | `public/js/i18n.js` | Translations, language state and RTL switch |
 | `public/js/menu.js` | Shared dropdown behaviour (click outside, Escape, arrow keys) |
 | `public/fonts/` | Bundled Persian fonts |
-| `assets/` | SVG images used in this README |
+| `assets/` | SVG banner, logo and flow diagram used in this README |
 
 ## 🛠️ Scripts
 
