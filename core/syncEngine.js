@@ -37,6 +37,13 @@ function handleClientMessage(ws, wss, raw) {
   }
 
   if (!msg || typeof msg.type !== 'string') return;
+
+  // Keepalive from the client. Answered before the rate limit and never touches the state.
+  if (msg.type === 'ping') {
+    safeEmit(ws, { type: 'pong' });
+    return;
+  }
+
   if (!canSync(ws)) return;
 
   const handler = handlers.get(msg.type);

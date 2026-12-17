@@ -6,7 +6,7 @@ import { dirname, join } from 'path';
 import syncEngine from './core/syncEngine.js';
 import logger from './core/logger.js';
 import { safeBroadcast } from './utils/safeEmit.js';
-import { PORT, VIDEO_CACHE_SECONDS, HEARTBEAT_INTERVAL_MS } from './core/config.js';
+import { PORT, VIDEO_CACHE_SECONDS, HEARTBEAT_INTERVAL_MS, PONG_TIMEOUT_MS } from './core/config.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -27,8 +27,11 @@ function broadcastViewers() {
   safeBroadcast(wss, { type: 'viewers', count: wss.clients.size });
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   logger.info(`Client connected. Total: ${wss.clients.size}`);
+
+  // OS-level TCP keepalive too, so half-open connections are noticed even between pings.
+  req.socket.setKeepAlive(true, HEARTBEAT_INTERVAL_MS);
 
   ws.isAlive = true;
   ws.on('pong', () => {
@@ -39,6 +42,7 @@ wss.on('connection', (ws) => {
   broadcastViewers();
 
   ws.on('message', (raw) => {
+    ws.isAlive = true;
     try {
       syncEngine.handleClientMessage(ws, wss, raw.toString());
     } catch (err) {
@@ -47,6 +51,7 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
+    clearTimeout(ws.pongTimer);
     logger.info(`Client disconnected. Total: ${wss.clients.size}`);
     broadcastViewers();
   });
@@ -55,11 +60,22 @@ wss.on('connection', (ws) => {
 
 wss.on('error', (err) => logger.error('WSS error:', err.message));
 
+// Every HEARTBEAT_INTERVAL_MS: ping everyone, then drop whoever has not answered
+// (pong or any message) within PONG_TIMEOUT_MS. A vanished device is gone in under ~40 s.
 const heartbeat = setInterval(() => {
   wss.clients.forEach((ws) => {
-    if (!ws.isAlive) return ws.terminate();
+    clearTimeout(ws.pongTimer);
     ws.isAlive = false;
-    ws.ping();
+    try {
+      ws.ping();
+    } catch {
+      return ws.terminate();
+    }
+    ws.pongTimer = setTimeout(() => {
+      if (ws.isAlive) return;
+      logger.warn('Client stopped answering, dropping it');
+      ws.terminate();
+    }, PONG_TIMEOUT_MS);
   });
 }, HEARTBEAT_INTERVAL_MS);
 

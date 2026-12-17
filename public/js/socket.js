@@ -4,6 +4,9 @@ const RESUME_RECONNECT_AFTER_MS = 20000;
 
 const MIN_SEND_GAP_MS = 110;
 
+const KEEPALIVE_INTERVAL_MS = 30000;
+const KEEPALIVE_TIMEOUT_MS = 10000;
+
 /**
  * WebSocket wrapper with auto reconnect and an ordered send queue.
  * @param {{
@@ -21,6 +24,8 @@ export function createSocket({ onState, onViewers, onStatus }) {
   let queue = [];
   let everConnected = false;
   let hiddenAt = 0;
+  let keepaliveTimer = null;
+  let keepaliveDeadline = null;
 
   function connect() {
     clearTimeout(reconnectTimer);
@@ -36,9 +41,12 @@ export function createSocket({ onState, onViewers, onStatus }) {
       everConnected = true;
       delay = RECONNECT_BASE_MS;
       onStatus('live');
+      startKeepalive(socket);
     };
 
     socket.onmessage = (event) => {
+      // Any traffic from the server proves the connection is alive.
+      clearTimeout(keepaliveDeadline);
       let msg;
       try {
         msg = JSON.parse(event.data);
@@ -49,17 +57,54 @@ export function createSocket({ onState, onViewers, onStatus }) {
       else if (msg?.type === 'viewers' && Number.isInteger(msg.count)) onViewers(msg.count);
     };
 
-    socket.onclose = () => {
-      if (ws !== socket) return;
-      ws = null;
-      queue = [];
-      clearTimeout(sendTimer);
-      sendTimer = null;
-      onStatus('reconnecting');
+    socket.onclose = () => handleClosed(socket);
+  }
 
-      reconnectTimer = setTimeout(connect, delay);
-      delay = Math.min(delay * 1.6, RECONNECT_MAX_MS);
-    };
+  function handleClosed(socket) {
+    if (ws !== socket) return;
+    ws = null;
+    stopKeepalive();
+    queue = [];
+    clearTimeout(sendTimer);
+    sendTimer = null;
+    onStatus('reconnecting');
+
+    reconnectTimer = setTimeout(connect, delay);
+    delay = Math.min(delay * 1.6, RECONNECT_MAX_MS);
+  }
+
+  /**
+   * Sends a ping every 30 s. Browsers cannot see protocol-level pings, so this is a small
+   * JSON message. If nothing comes back in time the socket is treated as dead
+   * (phone went to sleep, lost network) and we reconnect right away instead of waiting
+   * for the browser to notice.
+   */
+  function startKeepalive(socket) {
+    stopKeepalive();
+    keepaliveTimer = setInterval(() => {
+      if (ws !== socket || socket.readyState !== WebSocket.OPEN) return;
+      try {
+        socket.send(JSON.stringify({ type: 'ping' }));
+      } catch {}
+      clearTimeout(keepaliveDeadline);
+      keepaliveDeadline = setTimeout(() => dropDead(socket), KEEPALIVE_TIMEOUT_MS);
+    }, KEEPALIVE_INTERVAL_MS);
+  }
+
+  function stopKeepalive() {
+    clearInterval(keepaliveTimer);
+    clearTimeout(keepaliveDeadline);
+    keepaliveTimer = keepaliveDeadline = null;
+  }
+
+  function dropDead(socket) {
+    if (ws !== socket) return;
+    socket.onclose = null;
+    try {
+      socket.close();
+    } catch {}
+    delay = RECONNECT_BASE_MS;
+    handleClosed(socket);
   }
 
   function flush() {
@@ -96,7 +141,7 @@ export function createSocket({ onState, onViewers, onStatus }) {
       delay = RECONNECT_BASE_MS;
       connect();
     } else if (hiddenAt && Date.now() - hiddenAt > RESUME_RECONNECT_AFTER_MS) {
-      ws.close();
+      dropDead(ws);
     }
   });
 
