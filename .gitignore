@@ -1,0 +1,6 @@
+node_modules/
+.env
+.DS_Store
+
+# Video files are large, keep them out of git
+public/*.mp4

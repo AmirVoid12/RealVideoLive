@@ -1,0 +1,146 @@
+# RealVideoLive
+
+A small synchronized video player for Node.js.
+
+Everyone who opens the page watches the same video. When one person plays, pauses or seeks, it happens for everyone else too.
+
+> The page plays `public/video.mp4`. The file is not in the repo, add your own video there.
+
+## Features
+
+- Shared play, pause and seek for every viewer
+- Live viewer count
+- Custom player controls that work the same on desktop and phones
+- Fullscreen that works on Android, iPhone, iPad and desktop
+- Seven themes with a smooth switch, saved per browser
+- Auto reconnect, also when a phone wakes up from the background
+
+## Quick start
+
+```bash
+git clone https://github.com/AmirVoid12/RealVideoLive.git
+cd RealVideoLive
+npm install
+# put your video at public/video.mp4
+npm start
+```
+
+Open `http://localhost:3000` in two tabs or on two devices and press play.
+
+To open it on a phone, use your computer's local address, for example `http://192.168.1.20:3000`. Screen wake lock needs HTTPS or localhost, everything else works over plain HTTP.
+
+## Requirements
+
+| Requirement | Details |
+|---|---|
+| Node.js | 18 or newer |
+| OS | Linux, macOS, Windows |
+| Browser | Any modern browser, Android Chrome and iOS Safari included |
+
+## Using the player
+
+| Action | Desktop | Phone |
+|---|---|---|
+| Play or pause | Click the video, `Space` or `K` | Play button |
+| Fullscreen | Double click, `F` or the button | Double tap or the button |
+| Seek | Drag the bar, `Left` and `Right` keys (5 s) | Drag the bar |
+| Mute | `M` or the button | Hardware volume keys |
+| Theme | Palette button in the top bar | Palette button in the top bar |
+
+On a phone a single tap only shows or hides the controls, so a stray tap never pauses the video for everyone.
+
+### Fullscreen
+
+The player tries these in order:
+
+1. The browser Fullscreen API on the whole player, so the custom controls stay visible. On phones it also locks landscape for landscape videos.
+2. The native video fullscreen, which is the only option on iPhone.
+3. A CSS fallback that pins the player to the screen, for in-app browsers that block fullscreen. The Android back button closes it.
+
+### Themes
+
+Auto (follows the system), Dark, Light, Amoled, Ocean, Forest and Sunset. Palettes are plain CSS variables in `public/css/themes.css`, so adding a theme is one block of CSS and one line in `public/js/theme.js`.
+
+## Configuration
+
+Settings live in `core/config.js`.
+
+| Option | Default | Description |
+|---|---|---|
+| `PORT` | `3000` | HTTP and WebSocket port, also read from the `PORT` environment variable |
+| `CLIENT_SYNC_COOLDOWN_MS` | `100` | Minimum gap between two accepted messages from one client |
+| `BROADCAST_THROTTLE_MS` | `80` | Minimum gap between two broadcasts to all clients |
+| `VIDEO_CACHE_SECONDS` | `86400` | Browser cache time for `.mp4` files |
+| `HEARTBEAT_INTERVAL_MS` | `30000` | How often the server pings clients and drops dead connections |
+
+```bash
+PORT=8080 npm start
+```
+
+## How it works
+
+The server keeps one shared state: `isPlaying` and `currentTime`. Clients send events, the server validates them, updates the state and broadcasts it to everyone else.
+
+```
+client A  --play/pause/seek-->  server  --sync-->  client B, C, ...
+```
+
+A new client gets the current state as soon as it connects. While the video is playing the server advances `currentTime` by the time since the last update, so a late joiner starts at the live position. If a browser blocks autoplay, the player tries muted playback and then shows a join button.
+
+Broadcasts are throttled, but the newest state is never dropped: if two changes arrive inside one throttle window, the last one is sent when the window ends. The server pings every client on a timer and closes connections that stop answering, so the viewer count stays accurate.
+
+### Messages
+
+Client to server:
+
+| Type | Payload | Effect |
+|---|---|---|
+| `play` | `{ currentTime }` | Sets `isPlaying` to `true` |
+| `pause` | `{ currentTime }` | Sets `isPlaying` to `false` |
+| `seek` | `{ currentTime }` | Moves the playback position |
+
+Server to client:
+
+| Type | Payload | Sent when |
+|---|---|---|
+| `sync` | `{ state: { isPlaying, currentTime, lastUpdate } }` | A client connects, or another client changes the state |
+| `viewers` | `{ count }` | A client connects or disconnects |
+
+```json
+{ "type": "sync", "state": { "isPlaying": true, "currentTime": 42.5, "lastUpdate": 1760000000000 } }
+```
+
+`currentTime` must be a finite number, 0 or higher. Invalid messages are ignored.
+
+## Project structure
+
+| Path | Role |
+|---|---|
+| `index.mjs` | Express server, WebSocket server, graceful shutdown |
+| `core/config.js` | All server settings |
+| `core/syncEngine.js` | Handles client messages and broadcasts the state |
+| `core/stateManager.js` | Holds and validates the shared state |
+| `core/logger.js` | Small timestamped logger |
+| `utils/safeEmit.js` | Send to one client or all clients without throwing |
+| `utils/throttle.js` | Limit how often a function runs |
+| `utils/debounce.js` | Delay a function until calls stop |
+| `public/index.html` | Page markup and icon sprite |
+| `public/css/themes.css` | Theme palettes and the theme switch animation |
+| `public/css/app.css` | Layout, player and controls |
+| `public/js/main.js` | Wires the modules together |
+| `public/js/player.js` | Controls, gestures, keyboard and sync logic |
+| `public/js/fullscreen.js` | Fullscreen with Android, iOS and CSS fallbacks |
+| `public/js/socket.js` | WebSocket, reconnect and ordered send queue |
+| `public/js/theme.js` | Theme menu and persistence |
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm start` | Start the server |
+| `npm run dev` | Start with auto restart on file changes |
+
+## Notes
+
+- There is one shared room, so everyone on the server watches the same video.
+- The state lives in memory and resets when the server restarts.

@@ -1,0 +1,109 @@
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b0b12;
+  --surface: #12121b;
+  --surface-2: #1a1a27;
+  --border: #252537;
+  --text: #ececf4;
+  --muted: #8b8ba6;
+  --accent: #e63946;
+  --accent-soft: rgba(230, 57, 70, 0.28);
+  --accent-contrast: #ffffff;
+  --ok: #3ddc97;
+  --warn: #f5b942;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f4f8;
+  --surface: #ffffff;
+  --surface-2: #eceef4;
+  --border: #dcdfe8;
+  --text: #14151c;
+  --muted: #6a6f85;
+  --accent: #d62839;
+  --accent-soft: rgba(214, 40, 57, 0.25);
+  --accent-contrast: #ffffff;
+  --ok: #12a36b;
+  --warn: #c98a0b;
+  --shadow: 0 20px 50px rgba(20, 24, 50, 0.18);
+}
+
+:root[data-theme='amoled'] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #08080a;
+  --surface-2: #101014;
+  --border: #1c1c22;
+  --text: #f2f2f6;
+  --muted: #7b7b8c;
+  --accent: #ff4d5e;
+  --accent-soft: rgba(255, 77, 94, 0.3);
+  --accent-contrast: #ffffff;
+  --ok: #3ddc97;
+  --warn: #f5b942;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+}
+
+:root[data-theme='ocean'] {
+  color-scheme: dark;
+  --bg: #08131d;
+  --surface: #0d1c2a;
+  --surface-2: #132738;
+  --border: #1c3448;
+  --text: #e6f1fa;
+  --muted: #7f9bb3;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.28);
+  --accent-contrast: #04202e;
+  --ok: #3ddc97;
+  --warn: #f5b942;
+  --shadow: 0 24px 60px rgba(0, 8, 16, 0.6);
+}
+
+:root[data-theme='forest'] {
+  color-scheme: dark;
+  --bg: #0a130d;
+  --surface: #101c14;
+  --surface-2: #17271c;
+  --border: #223628;
+  --text: #e8f3ea;
+  --muted: #86a18c;
+  --accent: #4ade80;
+  --accent-soft: rgba(74, 222, 128, 0.26);
+  --accent-contrast: #052e14;
+  --ok: #4ade80;
+  --warn: #f5b942;
+  --shadow: 0 24px 60px rgba(0, 10, 4, 0.6);
+}
+
+:root[data-theme='sunset'] {
+  color-scheme: dark;
+  --bg: #170e12;
+  --surface: #211318;
+  --surface-2: #2c1a21;
+  --border: #3a232c;
+  --text: #f7ebe8;
+  --muted: #b08d8f;
+  --accent: #fb923c;
+  --accent-soft: rgba(251, 146, 60, 0.28);
+  --accent-contrast: #3a1700;
+  --ok: #3ddc97;
+  --warn: #f5b942;
+  --shadow: 0 24px 60px rgba(16, 4, 8, 0.6);
+}
+
+html.theme-animating,
+html.theme-animating *,
+html.theme-animating *::before,
+html.theme-animating *::after {
+  transition:
+    background-color 0.4s ease,
+    color 0.4s ease,
+    border-color 0.4s ease,
+    box-shadow 0.4s ease,
+    fill 0.4s ease,
+    stroke 0.4s ease !important;
+}
