@@ -1,21 +1,38 @@
-# RealVideoLive
+<div align="center">
 
-A small synchronized video player for Node.js.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+  <img alt="RealVideoLive: watch together, perfectly in sync" src="assets/banner-light.svg" width="100%">
+</picture>
 
+<br>
+
+![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?style=for-the-badge&logo=express&logoColor=white)
+![WebSocket](https://img.shields.io/badge/WebSocket-ws-6366f1?style=for-the-badge)
+![Platforms](https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-0891b2?style=for-the-badge)
+
+**A small synchronized video player for Node.js.**<br>
 Everyone who opens the page watches the same video. When one person plays, pauses or seeks, it happens for everyone else too.
 
+[Quick start](#-quick-start) · [Using the player](#-using-the-player) · [Configuration](#️-configuration) · [How it works](#-how-it-works)
+
+</div>
+
+> [!NOTE]
 > The page plays `public/video.mp4`. The file is not in the repo, add your own video there.
 
-## Features
+## ✨ Features
 
-- Shared play, pause and seek for every viewer
-- Live viewer count
-- Custom player controls that work the same on desktop and phones
-- Fullscreen that works on Android, iPhone, iPad and desktop
-- Seven themes with a smooth switch, saved per browser
-- Auto reconnect, also when a phone wakes up from the background
+- 🔄 Shared play, pause and seek for every viewer
+- 👥 Live viewer count
+- 🎛️ Custom player controls that work the same on desktop and phones
+- 📱 Fullscreen that works on Android, iPhone, iPad and desktop
+- 🎨 Seven themes with a smooth switch, saved per browser
+- 🌐 English and Persian (فارسی) interface with RTL layout, saved per browser
+- 📡 Auto reconnect, also when a phone wakes up from the background
 
-## Quick start
+## 🚀 Quick start
 
 ```bash
 git clone https://github.com/AmirVoid12/RealVideoLive.git
@@ -29,7 +46,7 @@ Open `http://localhost:3000` in two tabs or on two devices and press play.
 
 To open it on a phone, use your computer's local address, for example `http://192.168.1.20:3000`. Screen wake lock needs HTTPS or localhost, everything else works over plain HTTP.
 
-## Requirements
+## 📋 Requirements
 
 | Requirement | Details |
 |---|---|
@@ -37,7 +54,7 @@ To open it on a phone, use your computer's local address, for example `http://19
 | OS | Linux, macOS, Windows |
 | Browser | Any modern browser, Android Chrome and iOS Safari included |
 
-## Using the player
+## 🎮 Using the player
 
 | Action | Desktop | Phone |
 |---|---|---|
@@ -57,11 +74,15 @@ The player tries these in order:
 2. The native video fullscreen, which is the only option on iPhone.
 3. A CSS fallback that pins the player to the screen, for in-app browsers that block fullscreen. The Android back button closes it.
 
+### Language
+
+The interface is available in English and Persian. The language button in the top bar switches it, flips the layout to RTL for Persian and is saved per browser. Strings live in `public/js/i18n.js`, so adding a language is one entry in `LANGS` and one dictionary.
+
 ### Themes
 
 Auto (follows the system), Dark, Light, Amoled, Ocean, Forest and Sunset. Palettes are plain CSS variables in `public/css/themes.css`, so adding a theme is one block of CSS and one line in `public/js/theme.js`.
 
-## Configuration
+## ⚙️ Configuration
 
 Settings live in `core/config.js`.
 
@@ -77,13 +98,14 @@ Settings live in `core/config.js`.
 PORT=8080 npm start
 ```
 
-## How it works
+## 🧠 How it works
 
 The server keeps one shared state: `isPlaying` and `currentTime`. Clients send events, the server validates them, updates the state and broadcasts it to everyone else.
 
-```
-client A  --play/pause/seek-->  server  --sync-->  client B, C, ...
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/flow-dark.svg">
+  <img alt="Client A sends play, pause or seek to the server, which syncs every other client" src="assets/flow-light.svg" width="100%">
+</picture>
 
 A new client gets the current state as soon as it connects. While the video is playing the server advances `currentTime` by the time since the last update, so a late joiner starts at the live position. If a browser blocks autoplay, the player tries muted playback and then shows a join button.
 
@@ -112,7 +134,7 @@ Server to client:
 
 `currentTime` must be a finite number, 0 or higher. Invalid messages are ignored.
 
-## Project structure
+## 🗂️ Project structure
 
 | Path | Role |
 |---|---|
@@ -132,15 +154,21 @@ Server to client:
 | `public/js/fullscreen.js` | Fullscreen with Android, iOS and CSS fallbacks |
 | `public/js/socket.js` | WebSocket, reconnect and ordered send queue |
 | `public/js/theme.js` | Theme menu and persistence |
+| `public/js/lang.js` | Language button and menu |
+| `public/js/i18n.js` | Translations, language state and RTL switch |
+| `public/js/menu.js` | Shared dropdown behaviour (click outside, Escape, arrow keys) |
+| `public/fonts/` | Bundled Persian fonts |
+| `assets/` | SVG images used in this README |
 
-## Scripts
+## 🛠️ Scripts
 
 | Command | What it does |
 |---|---|
 | `npm start` | Start the server |
 | `npm run dev` | Start with auto restart on file changes |
 
-## Notes
+## 📝 Notes
 
 - There is one shared room, so everyone on the server watches the same video.
 - The state lives in memory and resets when the server restarts.
+- The fonts in `public/fonts/` keep their own licenses, check them before using this project commercially.
