@@ -48,10 +48,10 @@
       </div>
 
       <div class="topbar-actions">
-        <span class="pill viewers" title="Viewers">
+        <span class="pill viewers" id="viewersPill" title="Viewers" data-i18n-title="viewers">
           <svg class="icon"><use href="#i-users"/></svg>
           <strong id="viewers">0</strong>
-          <span class="label">watching</span>
+          <span class="label" data-i18n="watching">watching</span>
         </span>
 
         <span class="pill status" id="status" data-state="connecting" role="status">
@@ -60,11 +60,17 @@
         </span>
 
         <div class="theme">
+          <button class="icon-btn lang-btn" id="langBtn" type="button" aria-label="Language" data-i18n-aria="language"
+                  aria-haspopup="menu" aria-expanded="false"><span id="langCode">EN</span></button>
+          <div class="menu" id="langMenu" role="menu" aria-label="Language" data-i18n-aria="language"></div>
+        </div>
+
+        <div class="theme">
           <button class="icon-btn" id="themeBtn" type="button"
-                  aria-label="Change theme" aria-haspopup="menu" aria-expanded="false">
+                  aria-label="Change theme" data-i18n-aria="changeTheme" aria-haspopup="menu" aria-expanded="false">
             <svg class="icon"><use href="#i-palette"/></svg>
           </button>
-          <div class="menu" id="themeMenu" role="menu" aria-label="Theme"></div>
+          <div class="menu" id="themeMenu" role="menu" aria-label="Theme" data-i18n-aria="theme"></div>
         </div>
       </div>
     </header>
@@ -87,7 +93,7 @@
 
         <div class="controls" id="controls">
           <input class="range" id="seek" type="range" min="0" max="1000" step="1" value="0"
-                 aria-label="Seek" />
+                 aria-label="Seek" data-i18n-aria="seek" />
           <div class="bar">
             <button class="ctrl" id="playBtn" type="button" aria-label="Play">
               <svg class="icon icon-fill ico-play"><use href="#i-play"/></svg>
@@ -100,7 +106,7 @@
                 <svg class="icon ico-muted"><use href="#i-muted"/></svg>
               </button>
               <input class="range" id="volume" type="range" min="0" max="1" step="0.05" value="1"
-                     aria-label="Volume" />
+                     aria-label="Volume" data-i18n-aria="volume" />
             </div>
 
             <span class="time"><span id="cur">0:00</span> / <span id="dur">0:00</span></span>
@@ -117,13 +123,13 @@
 
     <footer>
       <span class="credit">
-        <span>By <a href="https://amirvoid12.ir" target="_blank" rel="noopener">AmirVoid12.ir</a></span>
+        <span><span data-i18n="by">By</span> <a href="https://amirvoid12.ir" target="_blank" rel="noopener">AmirVoid12.ir</a></span>
         <a class="credit-gh" href="https://github.com/AmirVoid12/RealVideoLive" target="_blank" rel="noopener"
-           aria-label="RealVideoLive on GitHub" title="GitHub">
+           aria-label="RealVideoLive on GitHub" data-i18n-aria="github" title="GitHub">
           <svg class="icon icon-fill"><use href="#i-github"/></svg>
         </a>
       </span>
-      <span class="hint"><kbd>Space</kbd> play <kbd>F</kbd> fullscreen <kbd>M</kbd> mute</span>
+      <span class="hint"><span><kbd>Space</kbd><span data-i18n="hintPlay">play</span></span><span><kbd>F</kbd><span data-i18n="hintFullscreen">fullscreen</span></span><span><kbd>M</kbd><span data-i18n="hintMute">mute</span></span></span>
     </footer>
   </div>
 

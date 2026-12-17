@@ -1,4 +1,5 @@
 import { createFullscreen } from './fullscreen.js';
+import { t, onLangChange } from './i18n.js';
 
 const SEEK_THRESHOLD_PLAYING = 1.5;
 const SEEK_THRESHOLD_PAUSED = 0.25;
@@ -52,6 +53,7 @@ export function createPlayer({ send }) {
   let overControls = false;
   let wakeLock = null;
   let noticeAction = null;
+  let noticeKeys = [];
   let lastTap = { time: 0, x: 0, y: 0 };
 
   const isRemote = () => performance.now() < remoteUntil;
@@ -60,18 +62,19 @@ export function createPlayer({ send }) {
     player,
     video,
     onChange: (active) => {
-      fsBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Fullscreen');
+      fsBtn.setAttribute('aria-label', t(active ? 'exitFullscreen' : 'fullscreen'));
       showUi();
     },
   });
 
   fsBtn.addEventListener('click', () => fullscreen.toggle());
 
-  function showNotice(text, actionLabel, action) {
-    noticeText.textContent = text;
+  function showNotice(key, actionKey, action) {
+    noticeKeys = [key, actionKey];
+    noticeText.textContent = t(key);
     noticeAction = action || null;
     noticeBtn.hidden = !action;
-    if (action) noticeBtn.textContent = actionLabel;
+    if (action) noticeBtn.textContent = t(actionKey);
     notice.classList.add('show');
   }
 
@@ -197,7 +200,7 @@ export function createPlayer({ send }) {
   function onPlayState() {
     const playing = !video.paused && !video.ended;
     player.classList.toggle('is-playing', playing);
-    playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    playBtn.setAttribute('aria-label', t(playing ? 'pause' : 'play'));
 
     if (playing) startProgressLoop();
     else cancelAnimationFrame(rafId);
@@ -210,7 +213,7 @@ export function createPlayer({ send }) {
   function playLocal() {
     return video.play().catch((err) => {
       if (err.name !== 'AbortError' && !video.error) {
-        showNotice('Could not start playback. Tap play to try again.');
+        showNotice('playFailed');
       }
     });
   }
@@ -257,7 +260,7 @@ export function createPlayer({ send }) {
     const muted = video.muted || video.volume === 0;
     const level = muted ? 0 : video.volume;
     player.classList.toggle('is-muted', muted);
-    muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    muteBtn.setAttribute('aria-label', t(muted ? 'unmute' : 'mute'));
     volumeEl.value = String(level);
     volumeEl.style.setProperty('--p', `${level * 100}%`);
     volumeEl.style.setProperty('--b', `${level * 100}%`);
@@ -371,7 +374,7 @@ export function createPlayer({ send }) {
 
   video.addEventListener('error', () => {
     hideSpinner();
-    showNotice('The video could not be loaded. Check that public/video.mp4 exists.');
+    showNotice('videoFailed');
   });
 
   function markRemoteSeek(time) {
@@ -394,12 +397,12 @@ export function createPlayer({ send }) {
     try {
       video.muted = true;
       await video.play();
-      showNotice('Playing muted. Tap to unmute.', 'Unmute', () => {
+      showNotice('playingMuted', 'unmute', () => {
         video.muted = false;
       });
     } catch {
       video.muted = wasMuted;
-      showNotice('Playback started. Tap to join in sync.', 'Join', playLocal);
+      showNotice('playbackStarted', 'join', playLocal);
     }
   }
 
@@ -424,6 +427,15 @@ export function createPlayer({ send }) {
       }
     }
   }
+
+  onLangChange(() => {
+    playBtn.setAttribute('aria-label', t(video.paused ? 'play' : 'pause'));
+    fsBtn.setAttribute('aria-label', t(fullscreen.isActive() ? 'exitFullscreen' : 'fullscreen'));
+    updateVolumeUi();
+    const [key, actionKey] = noticeKeys;
+    if (key) noticeText.textContent = t(key);
+    if (actionKey) noticeBtn.textContent = t(actionKey);
+  });
 
   loadVolume();
   updateVolumeUi();
