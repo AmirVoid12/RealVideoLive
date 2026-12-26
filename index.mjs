@@ -12,7 +12,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 const server = createServer(app);
-const wss = new WebSocketServer({ server });
+const wss = new WebSocketServer({ server, maxPayload: 1024 });
 
 app.use(express.static(join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
@@ -59,6 +59,10 @@ wss.on('connection', (ws, req) => {
 });
 
 wss.on('error', (err) => logger.error('WSS error:', err.message));
+server.on('error', (err) => {
+  logger.error('Server error:', err.message);
+  if (!server.listening) process.exit(1);
+});
 
 // Every HEARTBEAT_INTERVAL_MS: ping everyone, then drop whoever has not answered
 // (pong or any message) within PONG_TIMEOUT_MS. A vanished device is gone in under ~40 s.
@@ -86,8 +90,9 @@ process.on('unhandledRejection', (reason) => logger.error('Unhandled rejection:'
 
 function shutdown() {
   logger.info('Shutting down...');
-  wss.clients.forEach((client) => client.close());
+  wss.clients.forEach((client) => client.close(1001));
   server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 1000).unref();
 }
 
 process.on('SIGINT', shutdown);

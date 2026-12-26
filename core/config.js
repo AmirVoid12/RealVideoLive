@@ -1,6 +1,6 @@
 export const PORT = Number(process.env.PORT) || 3000;
 
-export const CLIENT_SYNC_COOLDOWN_MS = 100;
+export const MAX_MESSAGES_PER_SECOND = 20;
 
 export const BROADCAST_THROTTLE_MS = 80;
 

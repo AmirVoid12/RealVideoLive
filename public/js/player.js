@@ -55,6 +55,8 @@ export function createPlayer({ send }) {
   let noticeAction = null;
   let noticeKeys = [];
   let lastTap = { time: 0, x: 0, y: 0 };
+  let pausedByBrowser = false;
+  let lastRemote = null;
 
   const isRemote = () => performance.now() < remoteUntil;
 
@@ -239,7 +241,13 @@ export function createPlayer({ send }) {
     } catch {}
   }
 
-  document.addEventListener('visibilitychange', syncWakeLock);
+  document.addEventListener('visibilitychange', () => {
+    syncWakeLock();
+    if (!document.hidden && pausedByBrowser) {
+      pausedByBrowser = false;
+      send('state');
+    }
+  });
 
   function saveVolume() {
     try {
@@ -308,16 +316,16 @@ export function createPlayer({ send }) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target.closest('input, button, textarea, select, [role="menuitemradio"]')) return;
 
-    switch (e.key) {
-      case ' ':
-      case 'k':
+    switch (e.code) {
+      case 'Space':
+      case 'KeyK':
         e.preventDefault();
         togglePlay();
         break;
-      case 'f':
+      case 'KeyF':
         fullscreen.toggle();
         break;
-      case 'm':
+      case 'KeyM':
         video.muted = !video.muted;
         saveVolume();
         break;
@@ -343,6 +351,11 @@ export function createPlayer({ send }) {
   video.addEventListener('pause', () => {
     onPlayState();
     if (isRemote()) return;
+    // Phones pause hidden tabs on their own: that must not pause everyone else.
+    if (document.hidden) {
+      pausedByBrowser = true;
+      return;
+    }
     if (!video.ended) flash('pause');
     send('pause', { currentTime: video.currentTime });
   });
@@ -371,6 +384,10 @@ export function createPlayer({ send }) {
   }
 
   video.addEventListener('ended', showUi);
+  // The first state can arrive before the duration is known.
+  video.addEventListener('loadedmetadata', () => {
+    if (lastRemote && lastRemote.currentTime >= video.duration) applyRemoteState(lastRemote);
+  });
 
   video.addEventListener('error', () => {
     hideSpinner();
@@ -410,6 +427,11 @@ export function createPlayer({ send }) {
     if (!state || typeof state.currentTime !== 'number') return;
 
     remoteUntil = performance.now() + REMOTE_GUARD_MS;
+    lastRemote = state;
+
+    if (Number.isFinite(video.duration) && state.currentTime >= video.duration) {
+      state = { isPlaying: false, currentTime: video.duration };
+    }
 
     const threshold = state.isPlaying ? SEEK_THRESHOLD_PLAYING : SEEK_THRESHOLD_PAUSED;
     if (Math.abs(video.currentTime - state.currentTime) > threshold) {

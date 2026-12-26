@@ -1,22 +1,25 @@
 import stateManager from './stateManager.js';
 import logger from './logger.js';
-import { CLIENT_SYNC_COOLDOWN_MS, BROADCAST_THROTTLE_MS } from './config.js';
+import { MAX_MESSAGES_PER_SECOND, BROADCAST_THROTTLE_MS } from './config.js';
 import { throttle } from '../utils/throttle.js';
 import { safeEmit, safeBroadcast } from '../utils/safeEmit.js';
 
-const clientLastSync = new WeakMap();
+const clientBudget = new WeakMap();
 
-/** Per-client rate limit, so one socket cannot flood the shared state. */
+/** Per-client rate limit. Allows short bursts, so commands bunched up by the network are not lost. */
 function canSync(ws) {
   const now = Date.now();
-  const last = clientLastSync.get(ws) || 0;
-  if (now - last < CLIENT_SYNC_COOLDOWN_MS) return false;
-  clientLastSync.set(ws, now);
-  return true;
+  let budget = clientBudget.get(ws);
+  if (!budget || now - budget.since >= 1000) clientBudget.set(ws, (budget = { since: now, used: 0 }));
+  return ++budget.used <= MAX_MESSAGES_PER_SECOND;
 }
 
-const throttledBroadcast = throttle((wss, state, sender) => {
-  safeBroadcast(wss, { type: 'sync', state }, sender);
+// If two people act inside one throttle window, both must get the merged state.
+let pendingSender;
+
+const throttledBroadcast = throttle((wss) => {
+  safeBroadcast(wss, { type: 'sync', state: stateManager.getState() }, pendingSender);
+  pendingSender = undefined;
 }, BROADCAST_THROTTLE_MS);
 
 const timeFrom = (payload) => payload?.currentTime ?? stateManager.getState().currentTime;
@@ -46,6 +49,12 @@ function handleClientMessage(ws, wss, raw) {
 
   if (!canSync(ws)) return;
 
+  // A client that was asleep asks for the live position.
+  if (msg.type === 'state') {
+    sendInitialState(ws);
+    return;
+  }
+
   const handler = handlers.get(msg.type);
   if (!handler) {
     logger.warn(`Unknown message type: ${msg.type}`);
@@ -55,7 +64,8 @@ function handleClientMessage(ws, wss, raw) {
   const patch = handler(msg.payload);
   if (!patch || !stateManager.updateState(patch)) return;
 
-  throttledBroadcast(wss, stateManager.getState(), ws);
+  pendingSender = pendingSender === undefined || pendingSender === ws ? ws : null;
+  throttledBroadcast(wss);
 }
 
 function sendInitialState(ws) {
